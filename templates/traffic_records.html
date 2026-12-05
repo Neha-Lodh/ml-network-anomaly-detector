@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Traffic Records - ML Network Anomaly Detector{% endblock %}
+{% block content %}
+
+<h2 style="margin-bottom:4px;">Traffic Records</h2>
+<p class="section-sub">Every analysed flow. Search by IP, filter by protocol, risk, attack type or date, and click a column header to sort.</p>
+
+{% if db_error %}
+    <div class="flash flash-error">Could not load records: {{ db_error }}</div>
+{% else %}
+
+<div class="section">
+    <form method="GET" class="filter-bar">
+        <label>IP search
+            <input type="text" name="q" value="{{ f.q }}" placeholder="e.g. 192.168 or 45.12" maxlength="64">
+        </label>
+        <label>Protocol
+            <select name="protocol">
+                <option value="">All</option>
+                {% for p in opts.protocols %}<option value="{{ p }}" {{ 'selected' if f.protocol == p }}>{{ p }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Risk level
+            <select name="risk_level">
+                <option value="">All</option>
+                {% for r in ['Low','Medium','High'] %}<option value="{{ r }}" {{ 'selected' if f.risk_level == r }}>{{ r }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Attack type
+            <select name="attack_type">
+                <option value="">All</option>
+                {% for t in opts.attack_types %}<option value="{{ t }}" {{ 'selected' if f.attack_type == t }}>{{ t }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Status
+            <select name="status">
+                <option value="">All</option>
+                <option value="anomaly" {{ 'selected' if f.status == 'anomaly' }}>Anomalies only</option>
+                <option value="normal" {{ 'selected' if f.status == 'normal' }}>Normal only</option>
+            </select>
+        </label>
+        <label>From <input type="date" name="date_from" value="{{ f.date_from }}"></label>
+        <label>To <input type="date" name="date_to" value="{{ f.date_to }}"></label>
+        {% if f.batch %}<input type="hidden" name="batch" value="{{ f.batch }}">{% endif %}
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="order" value="{{ order }}">
+        <button type="submit" class="btn">Apply</button>
+        {% if has_filters %}<a href="{{ url_for('traffic_records') }}" class="btn btn-secondary">Clear</a>{% endif %}
+    </form>
+    {% if f.batch %}<p class="hint" style="margin-bottom:0;">Showing upload batch <code>{{ f.batch }}</code> only.</p>{% endif %}
+</div>
+
+<div class="section">
+    <p class="result-count"><strong>{{ total }}</strong> record{{ '' if total == 1 else 's' }} found{% if pages > 1 %} &middot; page {{ page }} of {{ pages }}{% endif %}</p>
+    <div class="table-wrap">
+    <table class="sortable">
+        <thead>
+            <tr>
+                {% for key, label in [('time','Time'),('src_ip','Src IP'),('dst_ip','Dst IP'),('dst_port','Dst Port'),('protocol','Proto'),('packets','Packets'),('bytes','Bytes'),('failed','Failed'),('attack','Attack Type'),('risk','Risk')] %}
+                <th class="{{ 'sorted' if sort == key }}">
+                    <a href="{{ sort_url(key) }}">{{ label }}{% if sort == key %} <span class="arrow">{{ '▲' if order == 'asc' else '▼' }}</span>{% endif %}</a>
+                </th>
+                {% endfor %}
+                <th>Level</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for r in rows %}
+            <tr>
+                <td>{{ r.record_timestamp }}</td>
+                <td>{{ r.src_ip }}</td>
+                <td>{{ r.dst_ip }}</td>
+                <td>{{ r.dst_port }}</td>
+                <td>{{ r.protocol }}</td>
+                <td>{{ r.packet_count }}</td>
+                <td>{{ r.bytes_transferred }}</td>
+                <td>{{ r.failed_connections }}</td>
+                <td>
+                    {% if r.is_anomaly %}<span class="badge badge-attack">{{ r.attack_type }}</span>
+                    {% else %}<span class="badge badge-normal">Normal</span>{% endif %}
+                </td>
+                <td>{{ r.risk_score }}</td>
+                <td><span class="badge badge-{{ r.risk_level|lower }}">{{ r.risk_level }}</span></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="11" style="color:var(--text-secondary);">No records match. {% if has_filters %}Try clearing some filters.{% else %}Upload traffic on the Analyze page first.{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+
+    {% if pages > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}<a href="{{ page_url(page=1) }}">« First</a><a href="{{ page_url(page=page-1) }}">‹ Prev</a>{% endif %}
+        <span class="current">Page {{ page }} / {{ pages }}</span>
+        {% if page < pages %}<a href="{{ page_url(page=page+1) }}">Next ›</a><a href="{{ page_url(page=pages) }}">Last »</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

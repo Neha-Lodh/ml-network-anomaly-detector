@@ -14,23 +14,46 @@
         {% endif %}
     </div>
 
-    <form action="{{ url_for('ml_model_train') }}" method="POST">
+    {% if metrics %}
+    <p class="hint">Last trained {{ metrics.trained_at }} on <code>{{ metrics.dataset.name }}</code>
+        ({{ metrics.dataset.rows_total }} rows{% if metrics.dataset.synthetic %}, synthetic{% else %}, real data{% endif %}).
+        <a href="{{ url_for('evaluation') }}" style="color:var(--accent-blue); text-decoration:underline;">See evaluation metrics</a></p>
+    {% endif %}
+
+    {% if current_user.role == 'admin' %}
+    <form action="{{ url_for('ml_model_train') }}" method="POST" enctype="multipart/form-data" class="stack-form" style="max-width:560px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Labelled dataset (optional, max {{ max_mb }} MB)
+            <input type="file" name="dataset" accept=".csv">
+        </label>
+        <label>Dataset format
+            <select name="format">
+                <option value="native">Native (our columns + attack_type)</option>
+                <option value="cic2017">CIC-IDS2017 (GeneratedLabelledFlows)</option>
+            </select>
+        </label>
+        <label class="check"><input type="checkbox" name="real_data"> This native-format file is real (non-synthetic) data</label>
         <button type="submit" class="btn">
-            {{ 'Retrain Models on Sample Data' if models_ready else 'Train Models Now' }}
+            {{ 'Retrain Models' if models_ready else 'Train Models Now' }}
         </button>
+        <p class="hint">Leave the file empty to train on the bundled labelled dataset. For large datasets (CIC-IDS2017 files are 100+ MB) use the command line: <code>python train_model.py --data file.csv --format cic2017 --max-rows 100000</code></p>
     </form>
+    {% else %}
+    <p class="hint">Only an admin can train or retrain the models.</p>
+    {% endif %}
 </div>
 
 <div class="section">
     <h2>How It Works</h2>
     <p style="color:var(--text-secondary); line-height:1.7; font-size:14px;">
-        This project uses <strong>two</strong> complementary machine learning models:
+        This project uses <strong>three</strong> machine learning models, trained on a labelled dataset and scored on a held-out test split:
     </p>
     <ul style="color:var(--text-secondary); line-height:1.8; font-size:14px;">
         <li><strong>Isolation Forest</strong> (unsupervised) - learns what "normal" traffic looks like and
             flags statistical outliers without needing labelled data.</li>
-        <li><strong>Random Forest Classifier</strong> (supervised) - trained on labelled examples to output
-            a confidence probability that a given traffic record is anomalous.</li>
+        <li><strong>Random Forest (binary)</strong> (supervised) - Normal vs Attack, outputs a confidence probability.</li>
+        <li><strong>Random Forest (attack type)</strong> (supervised, multi-class) - names the attack:
+            Port Scan, DoS, Brute Force, Data Exfiltration (or any classes in your dataset).</li>
     </ul>
     <p style="color:var(--text-secondary); line-height:1.7; font-size:14px;">
         The two model outputs are combined into a single <strong>0-100 risk score</strong>
@@ -43,16 +66,16 @@
     <h3 style="margin-top:24px;">Features used</h3>
     <p style="color:var(--text-secondary); font-size:14px;">
         <code>src_port</code>, <code>dst_port</code>, <code>protocol</code>, <code>duration</code>,
-        <code>packet_count</code>, <code>bytes_transferred</code>, <code>failed_connections</code>,
-        and an engineered <code>bytes_per_packet</code> ratio.
+        <code>packet_count</code>, <code>bytes_transferred</code>, <code>failed_connections</code>, plus engineered
+        <code>bytes_per_packet</code>, <code>packets_per_second</code> and <code>is_common_port</code>.
     </p>
 
     <h3 style="margin-top:24px;">Files</h3>
-    <pre>train_model.py    -> trains and saves the models (joblib .pkl files)
+    <pre>train_model.py    -> trains, evaluates and saves the models (joblib .pkl + metrics.json)
 ml_predict.py     -> loads models and runs predictions
 risk_scoring.py   -> converts model output into a 0-100 risk score
 preprocessing.py  -> cleans data and extracts features
-models/           -> saved isolation_forest.pkl, random_forest.pkl, scaler.pkl</pre>
+models/           -> isolation_forest.pkl, random_forest.pkl, attack_classifier.pkl, scaler.pkl, metrics.json</pre>
 </div>
 
 {% endblock %}

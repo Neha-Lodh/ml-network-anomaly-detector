@@ -27,3 +27,14 @@ Thumbs.db
 # --- Logs ---
 *.log
 data/anomaly.db
+
+# --- GeoLite2 database (licence forbids redistribution) ---
+geoip/*.mmdb
+.env
+__pycache__/
+*.pyc
+*.db
+models/*.pkl
+models/metrics.json
+geoip/*.mmdb
+uploads/*.csv

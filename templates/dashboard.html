@@ -2,91 +2,98 @@
 {% block title %}Dashboard - ML Network Anomaly Detector{% endblock %}
 {% block content %}
 
-<h2 style="margin-bottom:4px;">Security Dashboard</h2>
-<p class="section-sub">Overview of all analyzed network traffic and detected anomalies.</p>
+<div class="dash-head">
+    <div>
+        <h2>Security Dashboard</h2>
+        <p class="section-sub" style="margin:4px 0 0;">Live overview of analysed traffic and detected attacks.</p>
+    </div>
+    <div class="dash-controls">
+        <div class="seg" id="rangeSeg" role="group" aria-label="Time range">
+            {% for key, label in [('all','All'),('30d','30 days'),('7d','7 days'),('24h','24 hours')] %}
+            <button type="button" data-range="{{ key }}" class="{{ 'on' if range_key == key }}">{{ label }}</button>
+            {% endfor %}
+        </div>
+        <label class="switch"><input type="checkbox" id="autoRefresh"> <span>Auto-refresh</span></label>
+        <button type="button" class="btn btn-small" id="refreshBtn">Refresh</button>
+        <span class="updated" id="updatedAt"></span>
+    </div>
+</div>
 
 {% if db_error %}
-    <div class="flash flash-error">
-        Could not load dashboard data from MySQL: {{ db_error }}<br>
-        Make sure your database is running and <code>.env</code> is configured correctly (see README.md).
-    </div>
-{% elif stats %}
-
-<div class="stats-grid">
-    <div class="stat-card blue">
-        <div class="label">Total Traffic</div>
-        <div class="value">{{ stats.total_traffic }}</div>
-    </div>
-    <div class="stat-card green">
-        <div class="label">Normal Traffic</div>
-        <div class="value">{{ stats.total_normal }}</div>
-    </div>
-    <div class="stat-card red">
-        <div class="label">Anomalies</div>
-        <div class="value">{{ stats.total_anomalies }}</div>
-    </div>
-    <div class="stat-card yellow">
-        <div class="label">Anomaly %</div>
-        <div class="value">{{ stats.anomaly_percentage }}%</div>
-    </div>
+<div class="flash flash-error">Could not load dashboard data: {{ db_error }}</div>
+{% elif data.empty %}
+<div class="section dash-empty">
+    <h2>No traffic analysed yet</h2>
+    <p class="section-sub">Upload a CSV on the <a href="{{ url_for('traffic_analysis') }}" style="color:var(--accent-blue); text-decoration:underline;">Analyze</a> page and the charts will fill in.</p>
+    {% if range_key != 'all' %}<p class="hint">This time range has no data. Try <strong>All</strong>.</p>{% endif %}
 </div>
-
-<div class="charts-grid">
-    <div class="chart-card">
-        <h3>Normal vs Anomaly</h3>
-        <div class="chart-wrap"><canvas id="chartNormalAnomaly"></canvas></div>
-    </div>
-    <div class="chart-card">
-        <h3>Protocol Distribution</h3>
-        <div class="chart-wrap"><canvas id="chartProtocol"></canvas></div>
-    </div>
-    <div class="chart-card">
-        <h3>Traffic Activity (recent uploads)</h3>
-        <div class="chart-wrap"><canvas id="chartActivity"></canvas></div>
-    </div>
-    <div class="chart-card">
-        <h3>Risk Distribution</h3>
-        <div class="chart-wrap"><canvas id="chartRisk"></canvas></div>
-    </div>
-</div>
-
-<div class="section">
-    <h2>Recent Alerts</h2>
-    <div class="table-wrap">
-    <table>
-        <thead>
-            <tr><th>Time</th><th>Src IP</th><th>Dst IP</th><th>Port</th><th>Protocol</th><th>Risk Score</th><th>Level</th></tr>
-        </thead>
-        <tbody>
-        {% for a in recent_alerts %}
-            <tr>
-                <td>{{ a.created_at }}</td>
-                <td>{{ a.src_ip }}</td>
-                <td>{{ a.dst_ip }}</td>
-                <td>{{ a.dst_port }}</td>
-                <td>{{ a.protocol }}</td>
-                <td>{{ a.risk_score }}</td>
-                <td><span class="badge badge-{{ a.risk_level|lower }}">{{ a.risk_level }}</span></td>
-            </tr>
-        {% else %}
-            <tr><td colspan="7" style="color:var(--text-secondary);">No alerts yet. Upload traffic on the Traffic Analysis page.</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    </div>
-</div>
-
 {% else %}
-<p class="section-sub">No data yet. Upload a CSV on the Traffic Analysis page to get started.</p>
-{% endif %}
 
+<!-- KPI cards -->
+<div class="kpi-grid" id="kpis">
+    <div class="kpi blue"><div class="kpi-top"><span class="kpi-label">Total flows</span><span class="kpi-ico">🌐</span></div>
+        <div class="kpi-value" id="kTotal">0</div><div class="spark-wrap"><canvas id="sparkTotal"></canvas></div></div>
+    <div class="kpi red"><div class="kpi-top"><span class="kpi-label">Anomalies</span><span class="kpi-ico">⚠️</span></div>
+        <div class="kpi-value" id="kAnom">0</div><div class="spark-wrap"><canvas id="sparkAnom"></canvas></div></div>
+    <div class="kpi yellow"><div class="kpi-top"><span class="kpi-label">High-risk</span><span class="kpi-ico">🔥</span></div>
+        <div class="kpi-value" id="kHigh">0</div><div class="kpi-sub" id="kAvg"></div></div>
+    <div class="kpi purple"><div class="kpi-top"><span class="kpi-label">Unique attacker IPs</span><span class="kpi-ico">🎯</span></div>
+        <div class="kpi-value" id="kAtt">0</div><div class="kpi-sub" id="kOpen"></div></div>
+    <div class="kpi gauge"><div class="kpi-top"><span class="kpi-label">Anomaly rate</span></div>
+        <div class="gauge-wrap"><canvas id="chartGauge"></canvas><div class="gauge-text"><span id="gaugeVal">0%</span></div></div></div>
+</div>
+
+<!-- Row 1: timeline -->
+<div class="card-grid">
+    <div class="dcard span-12">
+        <div class="dcard-head"><h3>Attack timeline</h3><span class="chip" id="timelineNote"></span></div>
+        <div class="cwrap tall"><canvas id="chartTimeline"></canvas></div>
+    </div>
+
+    <!-- Row 2 -->
+    <div class="dcard span-4"><div class="dcard-head"><h3>Attack types</h3></div>
+        <div class="cwrap"><canvas id="chartTypes"></canvas></div></div>
+    <div class="dcard span-4"><div class="dcard-head"><h3>Risk score distribution</h3></div>
+        <div class="cwrap"><canvas id="chartHist"></canvas></div></div>
+    <div class="dcard span-4"><div class="dcard-head"><h3>Protocol breakdown</h3></div>
+        <div class="cwrap"><canvas id="chartProto"></canvas></div></div>
+
+    <!-- Row 3: heatmap -->
+    <div class="dcard span-12">
+        <div class="dcard-head"><h3>When do attacks happen? <small>anomalies by weekday &times; hour</small></h3>
+            <span class="legend-scale"><span>less</span><i></i><i></i><i></i><i></i><i></i><span>more</span></span></div>
+        <div id="heatmap" class="heatmap" role="img" aria-label="Heatmap of anomalies by weekday and hour"></div>
+    </div>
+
+    <!-- Row 4 -->
+    <div class="dcard span-6"><div class="dcard-head"><h3>Top talkers <small>source IPs by flows</small></h3></div>
+        <div class="cwrap tall"><canvas id="chartTalkers"></canvas></div></div>
+    <div class="dcard span-6"><div class="dcard-head"><h3>Top attacked ports</h3></div>
+        <div class="cwrap tall"><canvas id="chartPorts"></canvas></div></div>
+
+    <!-- Row 5 -->
+    <div class="dcard span-6"><div class="dcard-head"><h3>Packets vs bytes <small>each dot is a flow (log scale)</small></h3></div>
+        <div class="cwrap tall"><canvas id="chartScatter"></canvas></div></div>
+    <div class="dcard span-6"><div class="dcard-head"><h3>Attack profile <small>average behaviour per class</small></h3></div>
+        <div class="cwrap tall"><canvas id="chartRadar"></canvas></div></div>
+
+    <!-- Recent alerts -->
+    <div class="dcard span-12">
+        <div class="dcard-head"><h3>Recent alerts</h3>
+            <a href="{{ url_for('alerts_page') }}" class="chip link">View all &rarr;</a></div>
+        <div class="table-wrap">
+            <table><thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>Port</th><th>Proto</th><th>Attack type</th><th>Score</th><th>Level</th><th>Status</th></tr></thead>
+            <tbody id="alertRows"></tbody></table>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
-{% if stats %}
-<script>
-    const dashboardStats = {{ stats | tojson }};
-</script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% if data and not data.empty %}
+<script>const dashboardData = {{ data | tojson }}; const dashboardRange = {{ range_key | tojson }};</script>
 {% endif %}
+<script>const dashboardApi = {{ url_for('api_dashboard_data') | tojson }};</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

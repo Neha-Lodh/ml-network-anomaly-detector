@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Log in - ML Network Anomaly Detector{% endblock %}
+{% block content %}
+<div class="auth-card section">
+    <h2>Log in</h2>
+    <p class="section-sub">Sign in to view traffic analysis and alerts.</p>
+    <form method="POST" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Username <input type="text" name="username" autocomplete="username" required autofocus></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit" class="btn">Log in</button>
+    </form>
+</div>
+{% endblock %}

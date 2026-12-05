@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}First-time setup - ML Network Anomaly Detector{% endblock %}
+{% block content %}
+<div class="auth-card section">
+    <h2>Create the admin account</h2>
+    <p class="section-sub">No users exist yet. This account can manage users and retrain the models. This page disappears once an account exists.</p>
+    <form method="POST" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Username <input type="text" name="username" autocomplete="username" required minlength="3" maxlength="32" autofocus></label>
+        <label>Password <input type="password" name="password" autocomplete="new-password" required minlength="10"></label>
+        <label>Confirm password <input type="password" name="confirm" autocomplete="new-password" required minlength="10"></label>
+        <p class="hint">At least 10 characters. Stored only as a salted hash.</p>
+        <button type="submit" class="btn">Create admin</button>
+    </form>
+</div>
+{% endblock %}

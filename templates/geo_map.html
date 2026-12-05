@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Geo Map - ML Network Anomaly Detector{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+{% endblock %}
+{% block content %}
+
+<h2 style="margin-bottom:4px;">Geo-IP Map</h2>
+<p class="section-sub">Where anomalous traffic comes from. Public source IPs are located offline using your local GeoLite2 database; private (RFC1918) addresses can't be located and are skipped.</p>
+
+{% if not geo_available %}
+<div class="section">
+    <h2>GeoLite2 database not set up yet</h2>
+    <p class="hint" style="font-size:14px;"><strong>{{ geo_message }}</strong></p>
+    <ol class="steps">
+        <li>Install the reader: <code>pip install geoip2</code></li>
+        <li>Create a free account at MaxMind and download <strong>GeoLite2 City</strong> (the <code>.mmdb</code> file, inside the downloaded archive).</li>
+        <li>Put it at <code>{{ db_path }}</code> (or set <code>GEOIP_DB_PATH</code> in <code>.env</code>), then reload this page.</li>
+    </ol>
+    <p class="hint">Lookups are fully local - no IP address leaves your machine.</p>
+</div>
+{% else %}
+<div class="stats-grid" id="geoStats">
+    <div class="stat-card blue"><div class="label">Locations</div><div class="value" id="statLocations">-</div></div>
+    <div class="stat-card red"><div class="label">Attack events mapped</div><div class="value" id="statEvents">-</div></div>
+    <div class="stat-card"><div class="label">Private IPs skipped</div><div class="value" id="statPrivate">-</div></div>
+    <div class="stat-card yellow"><div class="label">Public IPs not in DB</div><div class="value" id="statUnlocated">-</div></div>
+</div>
+
+<div class="section" style="padding:12px;">
+    <div id="geoMap" class="geo-map"></div>
+    <p class="hint" id="geoNote" style="margin:10px 6px 0;"></p>
+</div>
+
+<div class="section">
+    <h2>Top source countries</h2>
+    <div class="table-wrap">
+        <table><thead><tr><th>Country</th><th>Attack events</th></tr></thead><tbody id="countryRows"></tbody></table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if geo_available %}
+<script src="{{ url_for('static', filename='js/geo_map.js') }}"></script>
+{% endif %}
+{% endblock %}

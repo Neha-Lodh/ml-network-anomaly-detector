@@ -1,0 +1,11 @@
+Dashboard upgrade - copy these files over your project (same folders), then restart: python app.py
+
+  app.py                      (new /dashboard + /api/dashboard-data routes; includes the earlier Referrer-Policy map fix)
+  dashboard_data.py           NEW  - builds all dashboard numbers (works on MySQL and SQLite)
+  templates/dashboard.html    redesigned page
+  static/js/dashboard.js      all 11 charts + heatmap + controls
+  static/css/style.css        adds the dashboard styles at the end
+  tests/test_app.py           updated chart ids
+  tests/test_dashboard.py     NEW  - 7 tests
+
+Check:  python -m unittest discover -s tests -v     (25 tests)

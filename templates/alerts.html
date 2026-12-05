@@ -23,7 +23,7 @@
         <thead>
             <tr>
                 <th>Time</th><th>Src IP</th><th>Dst IP</th><th>Port</th><th>Protocol</th>
-                <th>Risk Score</th><th>Level</th><th>Explanation</th><th>Status</th><th></th>
+                <th>Attack Type</th><th>Risk Score</th><th>Level</th><th>Explanation</th><th>Status</th><th></th>
             </tr>
         </thead>
         <tbody>
@@ -34,12 +34,14 @@
                 <td>{{ a.dst_ip }}</td>
                 <td>{{ a.dst_port }}</td>
                 <td>{{ a.protocol }}</td>
+                <td><span class="badge badge-attack">{{ a.attack_type }}</span></td>
                 <td>{{ a.risk_score }}</td>
                 <td><span class="badge badge-{{ a.risk_level|lower }}">{{ a.risk_level }}</span></td>
                 <td style="white-space:normal; min-width:240px;">{{ a.explanation }}</td>
                 <td>{{ a.status }}</td>
                 <td>
                     <form action="{{ url_for('update_alert', alert_id=a.id) }}" method="POST" style="display:flex; gap:6px;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <select name="status">
                             <option value="New" {{ 'selected' if a.status=='New' }}>New</option>
                             <option value="Reviewed" {{ 'selected' if a.status=='Reviewed' }}>Reviewed</option>
@@ -50,7 +52,7 @@
                 </td>
             </tr>
         {% else %}
-            <tr><td colspan="10" style="color:var(--text-secondary);">No alerts found.</td></tr>
+            <tr><td colspan="11" style="color:var(--text-secondary);">No alerts found.</td></tr>
         {% endfor %}
         </tbody>
     </table>
