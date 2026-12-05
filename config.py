@@ -37,6 +37,16 @@ class Config:
     DB_USER = os.getenv("DB_USER", "root")
     DB_PASSWORD = os.getenv("DB_PASSWORD", "")
     DB_NAME = os.getenv("DB_NAME", "network_anomaly_db")
+    # Cloud MySQL services (TiDB Cloud, etc.) require TLS: point DB_SSL_CA at a CA bundle to switch on a verified
+    # TLS connection, e.g. /etc/ssl/certs/ca-certificates.crt on Linux. Leave empty for a local MySQL.
+    DB_SSL_CA = os.getenv("DB_SSL_CA", "").strip()
+    DB_SSL_VERIFY = os.getenv("DB_SSL_VERIFY", "True") == "True"
+    DB_CONNECT_TIMEOUT = int(os.getenv("DB_CONNECT_TIMEOUT", "10"))   # serverless databases can take a few seconds to wake up
+
+    # First-admin handling for deployments (see README "Deploying")
+    SETUP_TOKEN = os.getenv("SETUP_TOKEN", "").strip()          # if set, /setup also asks for this secret
+    ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "").strip()    # if both are set, this admin is created at start-up
+    ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")            # when there are no users yet (no public /setup window)
 
     # Upload settings (MAX_CONTENT_LENGTH makes Flask reject oversized requests)
     MAX_UPLOAD_SIZE_MB = int(os.getenv("MAX_UPLOAD_SIZE_MB", "10"))

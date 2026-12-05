@@ -29,6 +29,7 @@ from flask_login import (LoginManager, UserMixin, current_user, login_required,
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import database as db
+from config import Config
 
 ROLES = ("admin", "analyst")
 MIN_PASSWORD_LENGTH = 10
@@ -143,6 +144,9 @@ def setup():
         error = validate_new_credentials(username, password)
         if not error and password != request.form.get("confirm", ""):
             error = "Passwords do not match."
+        if Config.SETUP_TOKEN and not secrets.compare_digest(
+                request.form.get("setup_token", "").encode(), Config.SETUP_TOKEN.encode()):
+            error = "Wrong setup token."
         if error:
             flash(error, "error")
         else:
@@ -153,7 +157,7 @@ def setup():
             else:
                 flash("Admin account created. Please log in.", "success")
                 return redirect(url_for("auth.login"))
-    return render_template("setup.html")
+    return render_template("setup.html", token_required=bool(Config.SETUP_TOKEN))
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -244,3 +248,29 @@ def users_delete(user_id):
         db.delete_user(user_id)
         flash("User deleted.", "success")
     return redirect(url_for("auth.users_page"))
+
+
+def seed_admin_from_env():
+    """
+    Deployment helper: if ADMIN_USERNAME and ADMIN_PASSWORD are set and there are no users yet, create that admin.
+    On hosts with a throw-away disk (SQLite on a free Render instance) this recreates the same admin after every
+    restart, so nobody else can claim the public /setup page. Does nothing once any user exists.
+    """
+    username, password = Config.ADMIN_USERNAME, Config.ADMIN_PASSWORD
+    if not (username and password):
+        return False
+    try:
+        if db.count_users() > 0:
+            return False
+        error = validate_new_credentials(username, password)
+        if error:
+            print(f"[auth] ADMIN_USERNAME/ADMIN_PASSWORD rejected: {error}")
+            return False
+        db.create_user(username, generate_password_hash(password), "admin")
+        print(f"[auth] created admin '{username}' from environment variables")
+        return True
+    except ValueError:      # another worker created it first
+        return False
+    except Exception as e:
+        print(f"[auth] could not seed the admin account: {e}")
+        return False

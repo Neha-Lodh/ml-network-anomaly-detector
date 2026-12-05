@@ -33,7 +33,7 @@ except ImportError:  # mysql connector not installed -> SQLite only
     class MySQLError(Exception):
         pass
 
-SQLITE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "anomaly.db")
+SQLITE_PATH = os.getenv("SQLITE_PATH") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "anomaly.db")   # e.g. /var/data/anomaly.db on a Render persistent disk
 
 _backend = None          # "mysql" or "sqlite" (decided once, on first use)
 _backend_note = ""       # human-readable reason, shown by /health
@@ -49,8 +49,11 @@ def _mysql_connect(with_db=True):
         port=Config.DB_PORT,
         user=Config.DB_USER,
         password=Config.DB_PASSWORD,
-        connection_timeout=5,
+        connection_timeout=Config.DB_CONNECT_TIMEOUT,
     )
+    if Config.DB_SSL_CA:                       # verified TLS for cloud databases
+        kwargs.update(ssl_ca=Config.DB_SSL_CA, ssl_disabled=False,
+                      ssl_verify_cert=Config.DB_SSL_VERIFY, ssl_verify_identity=Config.DB_SSL_VERIFY)
     if with_db:
         kwargs["database"] = Config.DB_NAME
     return mysql.connector.connect(**kwargs)

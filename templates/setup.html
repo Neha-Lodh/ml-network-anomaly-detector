@@ -9,6 +9,10 @@
         <label>Username <input type="text" name="username" autocomplete="username" required minlength="3" maxlength="32" autofocus></label>
         <label>Password <input type="password" name="password" autocomplete="new-password" required minlength="10"></label>
         <label>Confirm password <input type="password" name="confirm" autocomplete="new-password" required minlength="10"></label>
+        {% if token_required %}
+        <label>Setup token <input type="password" name="setup_token" autocomplete="off" required></label>
+        <p class="hint">The deployment owner set a <code>SETUP_TOKEN</code>; only someone who knows it can create the first account.</p>
+        {% endif %}
         <p class="hint">At least 10 characters. Stored only as a salted hash.</p>
         <button type="submit" class="btn">Create admin</button>
     </form>

@@ -42,6 +42,7 @@ app.secret_key = Config.SECRET_KEY
 
 auth.login_manager.init_app(app)
 app.register_blueprint(auth.bp)
+auth.seed_admin_from_env()          # only acts when ADMIN_USERNAME + ADMIN_PASSWORD are set and no user exists
 app.jinja_env.globals["csrf_token"] = auth.csrf_token
 app.before_request(auth.check_csrf)
 
