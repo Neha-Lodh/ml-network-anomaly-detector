@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Create an account - ML Network Anomaly Detector{% endblock %}
+{% block content %}
+<div class="auth-card section">
+    <h2>Create an account</h2>
+    <p class="section-sub">Sign up to upload traffic and see your analysis, alerts and dashboard.</p>
+    <form method="POST" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Username <input type="text" name="username" autocomplete="username" required minlength="3" maxlength="32" autofocus></label>
+        <label>Password <input type="password" name="password" autocomplete="new-password" required minlength="10"></label>
+        <label>Confirm password <input type="password" name="confirm" autocomplete="new-password" required minlength="10"></label>
+        {% if code_required %}
+        <label>Registration code <input type="password" name="registration_code" autocomplete="off" required></label>
+        <p class="hint">Sign-up is limited to people who have the registration code.</p>
+        {% endif %}
+        <p class="hint">Username: 3-32 letters, numbers, dot, dash or underscore. Password: at least 10 characters (stored only as a salted hash). There is no email, so there is no "forgot password" - you can change your password later from your account page.</p>
+        <button type="submit" class="btn">Create account</button>
+    </form>
+    <p class="hint" style="margin-top:14px;">Already registered? <a href="{{ url_for('auth.login') }}" style="color:var(--accent-blue); text-decoration:underline;">Log in</a></p>
+</div>
+{% endblock %}

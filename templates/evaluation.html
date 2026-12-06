@@ -7,7 +7,7 @@
 
 {% if not m %}
 <div class="section">
-    <p>No evaluation results yet. {% if current_user.role == 'admin' %}Train the models on the <a href="{{ url_for('ml_model_page') }}" style="color:var(--accent-blue); text-decoration:underline;">ML Model page</a>.{% else %}Ask an admin to train the models.{% endif %}</p>
+    <p>No evaluation results yet. {% if can_train %}Train the models on the <a href="{{ url_for('ml_model_page') }}" style="color:var(--accent-blue); text-decoration:underline;">ML Model page</a>.{% else %}The models have not been trained yet.{% endif %}</p>
 </div>
 {% else %}
 

@@ -43,7 +43,15 @@ class Config:
     DB_SSL_VERIFY = os.getenv("DB_SSL_VERIFY", "True") == "True"
     DB_CONNECT_TIMEOUT = int(os.getenv("DB_CONNECT_TIMEOUT", "10"))   # serverless databases can take a few seconds to wake up
 
-    # First-admin handling for deployments (see README "Deploying")
+    # Accounts: "simple" (default) = anyone can register, log in and out, all users are equal, no admin to claim.
+    #           "roles"            = admin/analyst roles; first admin created at /setup (or ADMIN_USERNAME/ADMIN_PASSWORD).
+    AUTH_MODE = os.getenv("AUTH_MODE", "simple").strip().lower()
+    REGISTRATION_CODE = os.getenv("REGISTRATION_CODE", "").strip()          # simple mode: if set, sign-up also needs this code
+    ALLOW_WEB_TRAINING = os.getenv("ALLOW_WEB_TRAINING", "False") == "True"  # simple mode: let every logged-in user retrain models
+    # behind a reverse proxy (Render sets RENDER=true) use the real client IP, otherwise every visitor looks like one address
+    TRUST_PROXY = os.getenv("TRUST_PROXY", "True" if os.getenv("RENDER") else "False") == "True"
+
+    # First-admin handling for deployments (roles mode only)
     SETUP_TOKEN = os.getenv("SETUP_TOKEN", "").strip()          # if set, /setup also asks for this secret
     ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "").strip()    # if both are set, this admin is created at start-up
     ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")            # when there are no users yet (no public /setup window)

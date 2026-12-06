@@ -24,13 +24,13 @@
             <li><a href="{{ url_for('geo_map') }}" class="{{ 'active' if request.endpoint=='geo_map' }}">Geo Map</a></li>
             <li><a href="{{ url_for('evaluation') }}" class="{{ 'active' if request.endpoint=='evaluation' }}">Evaluation</a></li>
             <li><a href="{{ url_for('ml_model_page') }}" class="{{ 'active' if request.endpoint=='ml_model_page' }}">ML Model</a></li>
-            {% if current_user.role == 'admin' %}
+            {% if can_manage_users %}
             <li><a href="{{ url_for('auth.users_page') }}" class="{{ 'active' if request.endpoint=='auth.users_page' }}">Users</a></li>
             {% endif %}
         </ul>
         <form action="{{ url_for('auth.logout') }}" method="POST" class="nav-user">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <span class="user-chip">{{ current_user.username }} <span class="role-tag role-{{ current_user.role }}">{{ current_user.role }}</span></span>
+            <span class="user-chip"><a href="{{ url_for('auth.account') }}" title="Account / change password" style="color:inherit;">{{ current_user.username }}</a>{% if not auth_simple %} <span class="role-tag role-{{ current_user.role }}">{{ current_user.role }}</span>{% endif %}</span>
             <button type="submit" class="btn-link">Log out</button>
         </form>
         {% endif %}

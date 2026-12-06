@@ -44,16 +44,23 @@ The app creates its tables on first start. If the first request is slow, the ins
 > Honest note: the MySQL code path (and TiDB specifically) is **not tested by me** - I could only run SQLite in my test
 > environment. The SQL is plain MySQL, so it should work, but if the first deploy shows a database error, send me the log line.
 
-## Problem 2 - anyone can claim the admin account  ->  pick ONE of these
+## Problem 2 - anyone can claim the admin account  ->  there is no admin any more (simple accounts, the default)
 
-**A. Create the admin from environment variables (recommended).** Set on Render:
-`ADMIN_USERNAME` and `ADMIN_PASSWORD` (10+ characters). If there are no users at start-up the app creates this admin, so
-the public `/setup` page never opens. It does nothing once any user exists, so with a real database it runs only once.
+`AUTH_MODE=simple` is now the default: **anyone can register, log in and log out, and every user is equal** - so there is
+no first-admin page to claim and nothing to protect with a token. What changes:
+- **Sign-up** at `/register` (username 3-32 characters, password 10+). Passwords are stored as salted hashes, sign-up is rate-limited
+  (10 attempts per hour per visitor) and every form has a CSRF token.
+- **No "Users" page and no roles.** Model retraining from the website is **off** by default (the models are trained during the
+  build). Set `ALLOW_WEB_TRAINING=True` only if you really want every registered user to be able to retrain.
+- **No "forgot password":** there is no email. Users change their own password on the **account** page (click your name in the menu).
+- **Optional:** set `REGISTRATION_CODE` so only people who know the code can sign up.
+- **Everybody sees the same data.** Uploaded traffic, alerts, the dashboard and the map are shared by all registered users.
+  Fine for a class demo; for real use ask me to add per-user data.
 
-**B. Keep `/setup` but protect it.** Set `SETUP_TOKEN` to a long random string. The setup form then asks for it, and only
-someone who knows it can create the first account.
+Want the old admin/analyst setup back? Set `AUTH_MODE=roles` (then `ADMIN_USERNAME` + `ADMIN_PASSWORD` or `SETUP_TOKEN` apply).
 
-Also set `SECRET_KEY` (long random), `FLASK_DEBUG=False`, `SESSION_COOKIE_SECURE=True`.
+Also set `SECRET_KEY` (long random), `FLASK_DEBUG=False`, `SESSION_COOKIE_SECURE=True`. On Render `TRUST_PROXY` switches on
+automatically (so the sign-up and login limits see each visitor's real address).
 
 ## Problem 3 - no Geo Map  ->  download the database during the build
 
@@ -66,7 +73,7 @@ redistributing it). If the credentials are missing or wrong the build still succ
 Add `geoip2` to the requirements (already in `requirements.txt`).
 
 ## Checklist after deploying
-- Open the site -> you can log in with your `ADMIN_USERNAME` / `ADMIN_PASSWORD` (or create the admin with the setup token).
+- Open the site -> **Create an account** -> you are logged in.
 - Upload `data/sample_network_traffic.csv`, then restart the service from Render: your data and login should still be there.
   (If they vanished, the app is still on SQLite - check `DB_BACKEND=mysql` and the `DB_*` values.)
 - Open **Geo Map**: circles appear once the GeoLite2 download worked.

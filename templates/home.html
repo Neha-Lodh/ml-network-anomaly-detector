@@ -13,7 +13,7 @@
 
     {% if not models_ready %}
     <p style="margin-top:18px; color:var(--accent-yellow); font-size:13px;">
-        ⚠ ML models are not trained yet. Ask an admin to visit the <a href="{{ url_for('ml_model_page') }}" style="color:var(--accent-yellow); text-decoration:underline;">ML Model page</a> to train them on the sample dataset first.
+        ⚠ ML models are not trained yet. Visit the <a href="{{ url_for('ml_model_page') }}" style="color:var(--accent-yellow); text-decoration:underline;">ML Model page</a> to train them on the sample dataset first.
     </p>
     {% endif %}
 </section>
@@ -41,7 +41,7 @@
     </div>
     <div class="feature-card">
         <h3>🔐 Roles &amp; Login</h3>
-        <p>Admin and Analyst roles with hashed passwords, CSRF protection and login throttling.</p>
+        <p>Accounts with hashed passwords, CSRF protection and login throttling.</p>
     </div>
     <div class="feature-card">
         <h3>🗄️ MySQL Storage</h3>

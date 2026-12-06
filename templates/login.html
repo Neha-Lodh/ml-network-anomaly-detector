@@ -10,5 +10,6 @@
         <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
         <button type="submit" class="btn">Log in</button>
     </form>
+    {% if registration_open %}<p class="hint" style="margin-top:14px;">New here? <a href="{{ url_for('auth.register') }}" style="color:var(--accent-blue); text-decoration:underline;">Create an account</a></p>{% endif %}
 </div>
 {% endblock %}

@@ -19,6 +19,9 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 os.chdir(ROOT)
 os.environ["DB_BACKEND"] = "sqlite"
 
+from config import Config  # noqa: E402
+Config.AUTH_MODE = "roles"      # these tests cover the admin/analyst mode; tests/test_simple_auth.py covers the default mode
+
 import database as db  # noqa: E402
 from config import Config  # noqa: E402
 

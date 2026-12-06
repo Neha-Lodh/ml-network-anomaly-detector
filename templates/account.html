@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Account - ML Network Anomaly Detector{% endblock %}
+{% block content %}
+<div class="auth-card section">
+    <h2>Your account</h2>
+    <p class="section-sub">Signed in as <strong>{{ current_user.username }}</strong>.</p>
+    <form method="POST" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Current password <input type="password" name="current_password" autocomplete="current-password" required></label>
+        <label>New password <input type="password" name="new_password" autocomplete="new-password" required minlength="{{ min_len }}"></label>
+        <label>Confirm new password <input type="password" name="confirm" autocomplete="new-password" required minlength="{{ min_len }}"></label>
+        <button type="submit" class="btn">Change password</button>
+    </form>
+</div>
+{% endblock %}

@@ -20,7 +20,7 @@
         <a href="{{ url_for('evaluation') }}" style="color:var(--accent-blue); text-decoration:underline;">See evaluation metrics</a></p>
     {% endif %}
 
-    {% if current_user.role == 'admin' %}
+    {% if can_train %}
     <form action="{{ url_for('ml_model_train') }}" method="POST" enctype="multipart/form-data" class="stack-form" style="max-width:560px;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Labelled dataset (optional, max {{ max_mb }} MB)
@@ -39,7 +39,7 @@
         <p class="hint">Leave the file empty to train on the bundled labelled dataset. For large datasets (CIC-IDS2017 files are 100+ MB) use the command line: <code>python train_model.py --data file.csv --format cic2017 --max-rows 100000</code></p>
     </form>
     {% else %}
-    <p class="hint">Only an admin can train or retrain the models.</p>
+    <p class="hint">{% if auth_simple %}Retraining from the website is turned off. The models are trained automatically when the site is built or first started (run <code>python train_model.py</code> to retrain).{% else %}Only an admin can train or retrain the models.{% endif %}</p>
     {% endif %}
 </div>
 

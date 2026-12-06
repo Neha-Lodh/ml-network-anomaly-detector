@@ -32,6 +32,7 @@ import database as db
 from config import Config
 
 ROLES = ("admin", "analyst")
+REG_MAX, REG_WINDOW = 10, 3600          # sign-up attempts per client IP per hour
 MIN_PASSWORD_LENGTH = 10
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
 
@@ -56,6 +57,28 @@ class User(UserMixin):
         return self.role == "admin"
 
 
+def is_simple() -> bool:
+    """Simple mode (default): open registration, everybody equal. Read per request so it can be switched in tests."""
+    return Config.AUTH_MODE != "roles"
+
+
+def can_train() -> bool:
+    if not current_user.is_authenticated:
+        return False
+    return Config.ALLOW_WEB_TRAINING if is_simple() else current_user.role == "admin"
+
+
+@bp.app_context_processor
+def _auth_flags():
+    """Flags the templates use instead of looking at roles directly."""
+    return {
+        "auth_simple": is_simple(),
+        "can_train": can_train(),
+        "can_manage_users": (not is_simple()) and current_user.is_authenticated and current_user.role == "admin",
+        "registration_open": is_simple(),
+    }
+
+
 @login_manager.user_loader
 def load_user(user_id):
     try:
@@ -63,6 +86,32 @@ def load_user(user_id):
     except Exception:
         return None
     return User(row) if row else None
+
+
+def training_required(view):
+    """Route guard for model retraining: admin in roles mode; in simple mode only if ALLOW_WEB_TRAINING is on."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not current_user.is_authenticated:
+            return current_app.login_manager.unauthorized()
+        if not can_train():
+            abort(403, description="Retraining from the website is turned off. Models are trained when the site is built.")
+        return view(*args, **kwargs)
+    return wrapper
+
+
+def admin_only(view):
+    """User-management routes: they exist only in roles mode (simple mode has no admin)."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if is_simple():
+            abort(404)
+        if not current_user.is_authenticated:
+            return current_app.login_manager.unauthorized()
+        if current_user.role != "admin":
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapper
 
 
 def roles_required(*roles):
@@ -135,7 +184,9 @@ def validate_new_credentials(username, password):
 
 @bp.route("/setup", methods=["GET", "POST"])
 def setup():
-    """Create the first admin account. Disabled as soon as any user exists."""
+    """Create the first admin account (roles mode). Disabled as soon as any user exists."""
+    if is_simple():
+        return redirect(url_for("auth.register"))
     if db.count_users() > 0:
         return redirect(url_for("auth.login"))
     if request.method == "POST":
@@ -164,7 +215,7 @@ def setup():
 def login():
     if current_user.is_authenticated:
         return redirect(url_for("home"))
-    if db.count_users() == 0:
+    if db.count_users() == 0 and not is_simple():
         return redirect(url_for("auth.setup"))
 
     if request.method == "POST":
@@ -199,14 +250,83 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
+_reg_attempts = {}
+
+
+@bp.route("/register", methods=["GET", "POST"])
+def register():
+    """Simple mode: anyone can create an account. Everyone who registers is a normal user."""
+    if not is_simple():
+        abort(404)
+    if current_user.is_authenticated:
+        return redirect(url_for("home"))
+    code_required = bool(Config.REGISTRATION_CODE)
+
+    if request.method == "POST":
+        now, ip = time.time(), request.remote_addr
+        recent = [t for t in _reg_attempts.get(ip, []) if now - t < REG_WINDOW]
+        _reg_attempts[ip] = recent
+        if len(recent) >= REG_MAX:
+            flash("Too many sign-up attempts from this address. Please try again later.", "error")
+            return render_template("register.html", code_required=code_required), 429
+        _reg_attempts[ip].append(now)
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        error = validate_new_credentials(username, password)
+        if not error and password != request.form.get("confirm", ""):
+            error = "Passwords do not match."
+        if not error and code_required and not secrets.compare_digest(
+                request.form.get("registration_code", "").encode(), Config.REGISTRATION_CODE.encode()):
+            error = "Wrong registration code."
+        if not error and db.username_taken(username):
+            error = "That username is already taken."
+        if error:
+            flash(error, "error")
+        else:
+            try:
+                new_id = db.create_user(username, generate_password_hash(password), "user")
+            except ValueError as e:
+                flash(str(e), "error")
+            else:
+                row = db.get_user_by_id(new_id) or db.get_user_by_username(username)
+                session.pop("_csrf", None)
+                login_user(User(row))
+                flash(f"Welcome, {username}! Your account has been created.", "success")
+                return redirect(url_for("home"))
+    return render_template("register.html", code_required=code_required)
+
+
+@bp.route("/account", methods=["GET", "POST"])
+@login_required
+def account():
+    """Change your own password (there is no admin to reset it for you)."""
+    if request.method == "POST":
+        row = db.get_user_by_id(current_user.id)
+        current_pw, new_pw = request.form.get("current_password", ""), request.form.get("new_password", "")
+        if not row or not check_password_hash(row["password_hash"], current_pw):
+            flash("Your current password is wrong.", "error")
+        elif new_pw != request.form.get("confirm", ""):
+            flash("The new passwords do not match.", "error")
+        else:
+            error = validate_new_credentials(current_user.username, new_pw)
+            if error:
+                flash(error, "error")
+            else:
+                db.update_user_password(current_user.id, generate_password_hash(new_pw))
+                flash("Password changed.", "success")
+                return redirect(url_for("auth.account"))
+    return render_template("account.html", min_len=MIN_PASSWORD_LENGTH)
+
+
 @bp.route("/users")
-@roles_required("admin")
+@admin_only
 def users_page():
     return render_template("users.html", users=db.list_users(), roles=ROLES, min_len=MIN_PASSWORD_LENGTH)
 
 
 @bp.route("/users/create", methods=["POST"])
-@roles_required("admin")
+@admin_only
 def users_create():
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
@@ -226,7 +346,7 @@ def users_create():
 
 
 @bp.route("/users/<int:user_id>/password", methods=["POST"])
-@roles_required("admin")
+@admin_only
 def users_reset_password(user_id):
     password = request.form.get("password", "")
     if len(password) < MIN_PASSWORD_LENGTH:
@@ -240,7 +360,7 @@ def users_reset_password(user_id):
 
 
 @bp.route("/users/<int:user_id>/delete", methods=["POST"])
-@roles_required("admin")
+@admin_only
 def users_delete(user_id):
     if user_id == current_user.id:
         flash("You can't delete your own account.", "error")
@@ -257,7 +377,7 @@ def seed_admin_from_env():
     restart, so nobody else can claim the public /setup page. Does nothing once any user exists.
     """
     username, password = Config.ADMIN_USERNAME, Config.ADMIN_PASSWORD
-    if not (username and password):
+    if is_simple() or not (username and password):
         return False
     try:
         if db.count_users() > 0:

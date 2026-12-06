@@ -11,9 +11,10 @@ Pages (all require login):
     /alerts           Alerts list + status updates
     /geo-map          Map of public attacker IPs (local GeoLite2 database)
     /evaluation       Model evaluation metrics (held-out test split)
-    /ml-model         Model info; ADMIN-ONLY retraining
-    /users            ADMIN-ONLY user management
-Public: /login, /setup (first run only)
+    /ml-model         Model info; retraining only if allowed (roles mode: admin; simple mode: ALLOW_WEB_TRAINING)
+    /account          Change your own password
+    /users            Roles mode only: admin user management
+Public: /login, /register (simple mode) or /setup (roles mode, first run only)
 """
 
 import json
@@ -39,6 +40,9 @@ from preprocessing import DataValidationError, clean_data, load_and_validate
 app = Flask(__name__)
 app.config.from_object(Config)
 app.secret_key = Config.SECRET_KEY
+if Config.TRUST_PROXY:      # behind Render / a reverse proxy: use the real client IP (login + sign-up throttling) and scheme
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 auth.login_manager.init_app(app)
 app.register_blueprint(auth.bp)
@@ -132,7 +136,7 @@ def traffic_upload():
         flash("Only .csv files are allowed.", "error")
         return redirect(url_for("traffic_analysis"))
     if not models_exist():
-        flash("ML models are not trained yet. An admin must train them on the ML Model page.", "error")
+        flash("ML models are not trained yet. Train them on the ML Model page (or restart the app, which trains them on first start).", "error")
         return redirect(url_for("traffic_analysis"))
 
     # The user's filename is never used on disk (prevents path traversal / overwrites).
@@ -331,7 +335,7 @@ def ml_model_page():
 
 
 @app.route("/ml-model/train", methods=["POST"])
-@auth.roles_required("admin")
+@auth.training_required
 def ml_model_train():
     fmt = request.form.get("format", "native")
     if fmt not in ("native", "cic2017"):

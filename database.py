@@ -616,6 +616,17 @@ def count_users() -> int:
     return n
 
 
+def username_taken(username: str) -> bool:
+    """Case-insensitive check, so 'Neha' and 'neha' can't both exist (MySQL and SQLite compare differently)."""
+    conn = get_connection()
+    cursor = _cursor(conn)
+    _exec(cursor, "SELECT 1 AS x FROM users WHERE LOWER(username) = %s", (username.lower(),))
+    found = cursor.fetchone() is not None
+    cursor.close()
+    conn.close()
+    return found
+
+
 def _fetch_user(where_sql, params):
     conn = get_connection()
     cursor = _cursor(conn)
