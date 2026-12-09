@@ -1,5 +1,7 @@
 # 🛡️ ML-Based Network Anomaly Detector
-
+<p align="center">
+  <img src="static/img/logo.png" alt="ML Network Anomaly Detector" width="480">
+</p>
 A beginner-friendly, **final-year cybersecurity project** that uses Machine
 Learning to analyze network traffic logs, detect suspicious/anomalous
 activity, and present the results in a clean, dark-themed Flask web

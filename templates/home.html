@@ -2,6 +2,8 @@
 {% block title %}Home - ML Network Anomaly Detector{% endblock %}
 {% block content %}
 <section class="hero">
+    <img src="{{ url_for('static', filename='img/logo.png') }}"
+        alt="ML Network Anomaly Detector - Detect, Analyze, Prevent" class="hero-logo">
     <h1>ML-Based Network <span class="highlight">Anomaly Detector</span></h1>
     <p>
         A defensive cybersecurity project that uses Machine Learning (Isolation Forest +
@@ -13,7 +15,9 @@
 
     {% if not models_ready %}
     <p style="margin-top:18px; color:var(--accent-yellow); font-size:13px;">
-        ⚠ ML models are not trained yet. Visit the <a href="{{ url_for('ml_model_page') }}" style="color:var(--accent-yellow); text-decoration:underline;">ML Model page</a> to train them on the sample dataset first.
+        ⚠ ML models are not trained yet. Visit the <a href="{{ url_for('ml_model_page') }}"
+            style="color:var(--accent-yellow); text-decoration:underline;">ML Model page</a> to train them on the sample
+        dataset first.
     </p>
     {% endif %}
 </section>
@@ -25,7 +29,8 @@
     </div>
     <div class="feature-card">
         <h3>🤖 Dual ML Models</h3>
-        <p>Isolation Forest spots statistical outliers, while Random Forest classifies traffic using learned patterns.</p>
+        <p>Isolation Forest spots statistical outliers, while Random Forest classifies traffic using learned patterns.
+        </p>
     </div>
     <div class="feature-card">
         <h3>🎯 Risk Scoring</h3>

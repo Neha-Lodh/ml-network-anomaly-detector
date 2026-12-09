@@ -1,36 +1,49 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}ML Network Anomaly Detector{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
     {% block head %}{% endblock %}
 </head>
+
 <body>
     <nav class="navbar">
-        <div class="nav-brand">
-            <span class="nav-icon">🛡️</span>
+        <a href="{{ url_for('home') }}" class="nav-brand">
+            <img src="{{ url_for('static', filename='img/logo-icon.png') }}" alt="NetGuardML logo" class="nav-logo">
             <span>NetGuard<span class="accent">ML</span></span>
-        </div>
+        </a>
         {% if current_user.is_authenticated %}
         <ul class="nav-links">
             <li><a href="{{ url_for('home') }}" class="{{ 'active' if request.endpoint=='home' }}">Home</a></li>
-            <li><a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint=='dashboard' }}">Dashboard</a></li>
-            <li><a href="{{ url_for('traffic_analysis') }}" class="{{ 'active' if request.endpoint in ['traffic_analysis','traffic_upload'] }}">Analyze</a></li>
-            <li><a href="{{ url_for('traffic_records') }}" class="{{ 'active' if request.endpoint=='traffic_records' }}">Traffic</a></li>
-            <li><a href="{{ url_for('alerts_page') }}" class="{{ 'active' if request.endpoint=='alerts_page' }}">Alerts</a></li>
-            <li><a href="{{ url_for('geo_map') }}" class="{{ 'active' if request.endpoint=='geo_map' }}">Geo Map</a></li>
-            <li><a href="{{ url_for('evaluation') }}" class="{{ 'active' if request.endpoint=='evaluation' }}">Evaluation</a></li>
-            <li><a href="{{ url_for('ml_model_page') }}" class="{{ 'active' if request.endpoint=='ml_model_page' }}">ML Model</a></li>
+            <li><a href="{{ url_for('dashboard') }}"
+                    class="{{ 'active' if request.endpoint=='dashboard' }}">Dashboard</a></li>
+            <li><a href="{{ url_for('traffic_analysis') }}"
+                    class="{{ 'active' if request.endpoint in ['traffic_analysis','traffic_upload'] }}">Analyze</a></li>
+            <li><a href="{{ url_for('traffic_records') }}"
+                    class="{{ 'active' if request.endpoint=='traffic_records' }}">Traffic</a></li>
+            <li><a href="{{ url_for('alerts_page') }}"
+                    class="{{ 'active' if request.endpoint=='alerts_page' }}">Alerts</a></li>
+            <li><a href="{{ url_for('geo_map') }}" class="{{ 'active' if request.endpoint=='geo_map' }}">Geo Map</a>
+            </li>
+            <li><a href="{{ url_for('evaluation') }}"
+                    class="{{ 'active' if request.endpoint=='evaluation' }}">Evaluation</a></li>
+            <li><a href="{{ url_for('ml_model_page') }}" class="{{ 'active' if request.endpoint=='ml_model_page' }}">ML
+                    Model</a></li>
             {% if can_manage_users %}
-            <li><a href="{{ url_for('auth.users_page') }}" class="{{ 'active' if request.endpoint=='auth.users_page' }}">Users</a></li>
+            <li><a href="{{ url_for('auth.users_page') }}"
+                    class="{{ 'active' if request.endpoint=='auth.users_page' }}">Users</a></li>
             {% endif %}
         </ul>
         <form action="{{ url_for('auth.logout') }}" method="POST" class="nav-user">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <span class="user-chip"><a href="{{ url_for('auth.account') }}" title="Account / change password" style="color:inherit;">{{ current_user.username }}</a>{% if not auth_simple %} <span class="role-tag role-{{ current_user.role }}">{{ current_user.role }}</span>{% endif %}</span>
+            <span class="user-chip"><a href="{{ url_for('auth.account') }}" title="Account / change password"
+                    style="color:inherit;">{{ current_user.username }}</a>{% if not auth_simple %} <span
+                    class="role-tag role-{{ current_user.role }}">{{ current_user.role }}</span>{% endif %}</span>
             <button type="submit" class="btn-link">Log out</button>
         </form>
         {% endif %}
@@ -38,13 +51,13 @@
 
     <main class="page-container">
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="flash-container">
-                {% for category, message in messages %}
-                    <div class="flash flash-{{ category }}">{{ message }}</div>
-                {% endfor %}
-                </div>
-            {% endif %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
         {% endwith %}
 
         {% block content %}{% endblock %}
@@ -56,4 +69,5 @@
 
     {% block scripts %}{% endblock %}
 </body>
+
 </html>
